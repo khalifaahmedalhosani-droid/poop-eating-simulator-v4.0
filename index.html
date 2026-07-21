@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>💩 Poop Eating Simulator 2: Galactic Digest</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Nunito:wght@400;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg-deep:#131b14;
+    --panel:#1c2a1e;
+    --panel-border:#2c3f2c;
+    --poop-brown:#8a5a2b;
+    --poop-brown-dark:#5c3819;
+    --slime:#a6c93d;
+    --gold:#f5c242;
+    --porcelain:#e9e4d3;
+    --danger:#e3453c;
+    --accent: #5aa9e6;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    min-height:100vh;
+    font-family:'Nunito',sans-serif;
+    color:var(--porcelain);
+    background: radial-gradient(circle at 50% 0%, #24331f 0%, var(--bg-deep) 60%);
+    background-attachment:fixed;
+    transition:background 0.8s ease;
+    overflow-x:hidden;
+    position:relative;
+  }
+  .deco-layer{
+    position:fixed;
+    inset:0;
+    pointer-events:none;
+    font-size:28px;
+    opacity:0.12;
+    overflow:hidden;
+    z-index:0;
+  }
+  .deco-item{
+    position:absolute;
+    animation:float-around 14s linear infinite;
+  }
+  @keyframes float-around{
+    0%{transform:translateY(110vh) rotate(0deg);}
+    100%{transform:translateY(-10vh) rotate(360deg);}
+  }
+
+  .wrap{
+    position:relative;
+    z-index:1;
+    max-width:980px;
+    margin:0 auto;
+    padding:18px 16px 60px;
+  }
+
+  header{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    flex-wrap:wrap;
+    gap:10px;
+    padding:14px 18px;
+    background:var(--panel);
+    border:2px solid var(--panel-border);
+    border-radius:16px;
+    margin-bottom:14px;
+  }
+  h1{
+    font-family:'Bungee',sans-serif;
+    font-size:22px;
+    margin:0;
+    color:var(--gold);
+    letter-spacing:0.5px;
+    text-shadow: 2px 2px 0 var(--poop-brown-dark);
+  }
+  .world-tag{
+    font-family:'Space Mono',monospace;
+    font-size:13px;
+    background:rgba(0,0,0,0.25);
+    border:1px solid var(--panel-border);
+    padding:6px 12px;
+    border-radius:999px;
+  }
+  .rebirth-tag{
+    font-family:'Space Mono',monospace;
+    font-size:13px;
+    background:rgba(245,194,66,0.12);
+    border:1px solid var(--gold);
+    color:var(--gold);
+    padding:6px 12px;
+    border-radius:999px;
+  }
+
+  .level-panel{
+    background:var(--panel);
+    border:2px solid var(--panel-border);
+    border-radius:16px;
+    padding:14px 18px;
+    margin-bottom:14px;
+  }
+  .level-row{
+    display:flex;
+    justify-content:space-between;
+    font-family:'Space Mono',monospace;
+    font-size:13px;
+    margin-bottom:8px;
+    color:var(--porcelain);
+    opacity:0.9;
+  }
+  .xp-track{
+    height:16px;
+    background:rgba(0,0,0,0.35);
+    border-radius:999px;
+    overflow:hidden;
+    border:1px solid var(--panel-border);
+  }
+  .xp-fill{
+    height:100%;
+    background:linear-gradient(90deg, var(--slime), #6fae1d);
+    width:0%;
+    transition:width 0.25s ease;
+  }
+
+  .main-grid{
+    display:grid;
+    grid-template-columns: 1.3fr 1fr;
+    gap:14px;
+  }
+  @media (max-width:720px){
+    .main-grid{grid-template-columns:1fr;}
+  }
+
+  .click-panel{
+    background:var(--panel);
+    border:2px solid var(--panel-border);
+    border-radius:16px;
+    padding:22px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    position:relative;
+    min-height:360px;
+    overflow:hidden;
+  }
+  .world-name{
+    font-family:'Bungee',sans-serif;
+    font-size:15px;
+    color:var(--accent);
+    margin-bottom:6px;
+    text-align:center;
+  }
+  .world-sub{
+    font-family:'Space Mono',monospace;
+    font-size:11px;
+    opacity:0.6;
+    margin-bottom:18px;
+  }
+  #poopBtn{
+    background:none;
+    border:none;
+    cursor:pointer;
+    font-size:120px;
+    line-height:1;
+    filter:drop-shadow(0 8px 10px rgba(0,0,0,0.4));
+    transition:transform 0.08s ease;
+    user-select:none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #poopBtn:active,#poopBtn.squish{
+    transform:scale(0.82) rotate(-4deg);
+  }
+  .money-line{
+    font-family:'Space Mono',monospace;
+    font-size:22px;
+    color:var(--gold);
+    margin-top:16px;
+    font-weight:700;
+  }
+  .click-hint{
+    font-family:'Space Mono',monospace;
+    font-size:11px;
+    opacity:0.5;
+    margin-top:4px;
+  }
+  .popup{
+    position:absolute;
+    font-family:'Space Mono',monospace;
+    font-weight:700;
+    color:var(--slime);
+    pointer-events:none;
+    animation:pop-float 0.9s ease-out forwards;
+    font-size:15px;
+    z-index:5;
+  }
+  @keyframes pop-float{
+    0%{opacity:1; transform:translateY(0);}
+    100%{opacity:0; transform:translateY(-60px);}
+  }
+
+  .side-panel{
+    display:flex;
+    flex-direction:column;
+    gap:14px;
+  }
+  .stats-box{
+    background:var(--panel);
+    border:2px solid var(--panel-border);
+    border-radius:16px;
+    padding:16px 18px;
+    font-family:'Space Mono',monospace;
+    font-size:13px;
+  }
+  .stats-box div{margin-bottom:6px; display:flex; justify-content:space-between;}
+  .stats-box span.val{color:var(--slime);}
+
+  .upgrades-box{
+    background:var(--panel);
+    border:2px solid var(--panel-border);
+    border-radius:16px;
+    padding:16px 18px;
+    flex:1;
+  }
+  .upgrades-box h2{
+    font-family:'Bungee',sans-serif;
+    font-size:14px;
+    margin:0 0 12px;
+    color:var(--porcelain);
+  }
+  .upgrade{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:10px;
+    padding:10px 12px;
+    border:1px solid var(--panel-border);
+    border-radius:12px;
+    margin-bottom:10px;
+    background:rgba(0,0,0,0.15);
+  }
+  .upgrade-info b{
+    display:block;
+    font-size:13px;
+    color:var(--porcelain);
+  }
+  .upgrade-info small{
+    display:block;
+    font-family:'Space Mono',monospace;
+    font-size:10.5px;
+    opacity:0.65;
+    margin-top:2px;
+  }
+  .upgrade button{
+    font-family:'Space Mono',monospace;
+    font-size:12px;
+    font-weight:700;
+    background:var(--poop-brown);
+    border:2px solid var(--poop-brown-dark);
+    color:var(--porcelain);
+    padding:8px 12px;
+    border-radius:10px;
+    cursor:pointer;
+    white-space:nowrap;
+    transition:transform 0.1s ease, background 0.15s ease;
+  }
+  .upgrade button:hover:not(:disabled){
+    background:#a06d34;
+    transform:translateY(-1px);
+  }
+  .upgrade button:disabled{
+    opacity:0.4;
+    cursor:not-allowed;
+  }
+  .upgrade-lvl{
+    font-family:'Space Mono',monospace;
+    font-size:11px;
+    color:var(--gold);
+    min-width:34px;
+    text-align:right;
+  }
+
+  .boss-panel{
+    display:none;
+    background:linear-gradient(180deg, rgba(227,69,60,0.15), rgba(0,0,0,0.2));
+    border:2px solid var(--danger);
+    border-radius:16px;
+    padding:16px 18px;
+    margin-top:14px;
+    text-align:center;
+  }
+  .boss-panel.active{display:block;}
+  .boss-title{
+    font-family:'Bungee',sans-serif;
+    color:var(--danger);
+    font-size:16px;
+    margin-bottom:10px;
+  }
+  .boss-track{
+    height:22px;
+    background:rgba(0,0,0,0.4);
+    border-radius:999px;
+    overflow:hidden;
+    border:1px solid var(--danger);
+    margin-bottom:8px;
+  }
+  .boss-fill{
+    height:100%;
+    background:linear-gradient(90deg, var(--danger), #ff8a3d);
+    width:100%;
+    transition:width 0.2s ease;
+  }
+  .boss-hp-text{
+    font-family:'Space Mono',monospace;
+    font-size:12px;
+    opacity:0.85;
+  }
+
+  .rebirth-panel{
+    display:none;
+    background:linear-gradient(180deg, rgba(245,194,66,0.18), rgba(0,0,0,0.2));
+    border:2px solid var(--gold);
+    border-radius:16px;
+    padding:18px;
+    margin-top:14px;
+    text-align:center;
+  }
+  .rebirth-panel.active{display:block;}
+  .rebirth-panel h2{
+    font-family:'Bungee',sans-serif;
+    color:var(--gold);
+    font-size:16px;
+    margin:0 0 8px;
+  }
+  .rebirth-panel p{
+    font-size:13px;
+    margin:0 0 12px;
+    opacity:0.9;
+  }
+  #rebirthBtn{
+    font-family:'Bungee',sans-serif;
+    font-size:14px;
+    background:var(--gold);
+    color:#2b1a08;
+    border:none;
+    padding:12px 22px;
+    border-radius:999px;
+    cursor:pointer;
+    transition:transform 0.12s ease;
+  }
+  #rebirthBtn:hover{transform:scale(1.05);}
+
+  footer{
+    text-align:center;
+    margin-top:20px;
+    font-family:'Space Mono',monospace;
+    font-size:11px;
+    opacity:0.4;
+  }
+</style>
+</head>
+<body>
+
+<div class="deco-layer" id="decoLayer"></div>
+
+<div class="wrap">
+  <header>
+    <h1 id="gameTitle">💩 Poop Eating Simulator</h1>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <div class="world-tag" id="worldTag">World 1/10: The Toilet Bowl</div>
+      <div class="rebirth-tag" id="rebirthTag">Rebirths: 0 (x1)</div>
+    </div>
+  </header>
+
+  <div class="level-panel">
+    <div class="level-row">
+      <span>Level <span id="levelNum">1</span></span>
+      <span id="xpText">0 / 20 XP</span>
+    </div>
+    <div class="xp-track"><div class="xp-fill" id="xpFill"></div></div>
+  </div>
+
+  <div class="main-grid">
+    <div class="click-panel" id="clickPanel">
+      <div class="world-name" id="worldName">The Toilet Bowl</div>
+      <div class="world-sub" id="worldSub">Tap the poop. Yes, really.</div>
+      <button id="poopBtn">💩</button>
+      <div class="money-line">💰 <span id="moneyNum">0</span></div>
+      <div class="click-hint">+<span id="clickPowerText">1</span> per tap · +<span id="autoRateText">0</span>/sec</div>
+    </div>
+
+    <div class="side-panel">
+      <div class="stats-box">
+        <div>Click Power <span class="val" id="statClick">1</span></div>
+        <div>Auto-Muncher <span class="val" id="statAuto">0</span>/sec</div>
+        <div>XP Multiplier <span class="val" id="statXpMult">x1.0</span></div>
+        <div>Rebirth Multiplier <span class="val" id="statRebirth">x1</span></div>
+      </div>
+
+      <div class="upgrades-box">
+        <h2>🛒 Upgrades</h2>
+        <div id="upgradeList"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="boss-panel" id="bossPanel">
+    <div class="boss-title" id="bossTitle">👹 KING CLOACA</div>
+    <div class="boss-track"><div class="boss-fill" id="bossFill"></div></div>
+    <div class="boss-hp-text" id="bossHpText">500 / 500 HP</div>
+    <div class="click-hint" style="margin-top:8px;">Keep tapping the poop above to attack!</div>
+  </div>
+
+  <div class="rebirth-panel" id="rebirthPanel">
+    <h2 id="rebirthTitle">🌀 King Cloaca has been flushed!</h2>
+    <p id="rebirthDesc">Rebirth to restart from Level 1 in a fresh sewer — but permanently <b>double</b> your money, XP and auto-speed.</p>
+    <button id="rebirthBtn">Rebirth for 2x Power</button>
+  </div>
+
+  <footer>Progress resets on page reload — no save data is stored. Made for khalifaahmedalhosani-droid/poop-eating-simulator.</footer>
+</div>
+
+<script>
+(function(){
+  // ---------- World Data (Phase 1 & Phase 2 Sequel) ----------
+  const phase1Worlds = [
+    { name:"The Toilet Bowl",       sub:"Tap the poop. Yes, really.",            deco:["🚽","💧"], grad:["#24331f","#131b14"], accent:"#5aa9e6" },
+    { name:"Sewer Tunnels",          sub:"It gets darker down here.",            deco:["🐀","🟢"], grad:["#1f3d2b","#0d1a11"], accent:"#7cba4e" },
+    { name:"Porta-Potty Festival",   sub:"The line is NOT worth the wait.",      deco:["🎪","🎉"], grad:["#3a2b52","#1b1226"], accent:"#c77dff" },
+    { name:"Farm Manure Pile",       sub:"Fresh, organic, and enormous.",        deco:["🐄","🌾"], grad:["#4a3418","#241a0c"], accent:"#c99a3e" },
+    { name:"Zoo Poop Zone",          sub:"Everything here is bigger.",           deco:["🐘","🦁"], grad:["#1b3b36","#0b1c19"], accent:"#3ecf8e" },
+    { name:"City Dump",              sub:"A mountain of possibilities.",         deco:["🗑️","🪰"], grad:["#3d3d1f","#1c1c0d"], accent:"#b5b53a" },
+    { name:"Compost Kingdom",        sub:"Circle of life. Literally.",           deco:["🍂","🪱"], grad:["#2e4a1f","#152309"], accent:"#8fcb4e" },
+    { name:"Poop Island",            sub:"A tropical paradise, allegedly.",      deco:["🏝️","🐚"], grad:["#0e4a4a","#052222"], accent:"#3ecfcf" },
+    { name:"Dung Beetle Temple",     sub:"Ancient, sacred, and pungent.",        deco:["🪲","🏺"], grad:["#4a2e0e","#211404"], accent:"#d4a24e" },
+    { name:"The Final Flush",        sub:"There is no escaping this one.",       deco:["🔥","💀"], grad:["#4a0e0e","#1e0404"], accent:"#e3453c" },
+  ];
+
+  const phase2Worlds = [
+    { name:"Lunar Meteor Crater",    sub:"Zero gravity, maximum stench.",        deco:["🌕","☄️"], grad:["#1e1f29","#0b0c10"], accent:"#8a99ad" },
+    { name:"Mars Dust Basin",        sub:"Red soil mixed with ancient waste.",   deco:["🔴","🛰️"], grad:["#3b110e","#170403"], accent:"#ff5e3a" },
+    { name:"Asteroid Waste Belt",    sub:"Drifting through frozen sludge.",     deco:["🪨","✨"], grad:["#16152b","#070612"], accent:"#9d4edf" },
+    { name:"Jupiter's Red Spot",     sub:"A storm of swirling galactic muck.",   deco:["🪐","⚡"], grad:["#401d0d","#1a0a03"], accent:"#ff9e00" },
+    { name:"Saturnian Ice Ring",     sub:"Sub-zero crystallized droppings.",     deco:["❄️","🪐"], grad:["#0b2b38","#021017"], accent:"#00f5d4" },
+    { name:"Alien Zoo Nebula",       sub:"Extraterrestrial creatures left this.",deco:["👽","👾"], grad:["#2b0b38","#120217"], accent:"#f72585" },
+    { name:"Black Hole Drain",       sub:"Not even smells can escape.",         deco:["🕳️","🌌"], grad:["#050508","#000000"], accent:"#4cc9f0" },
+    { name:"Supernova Remnant",      sub:"Stardust... or something worse?",      deco:["💥","🌟"], grad:["#3d0b1d","#140208"], accent:"#ff0054" },
+    { name:"Galactic Compost Core",  sub:"The center of cosmic recycling.",      deco:["🌀","☣️"], grad:["#0b381b","#02170a"], accent:"#38b000" },
+    { name:"The End of the Universe",sub:"The supreme cosmic throne.",          deco:["👑","👁️"], grad:["#28033b","#0a0012"], accent:"#7000ff" }
+  ];
+
+  // ---------- Game State ----------
+  const state = {
+    level: 1,
+    xp: 0,
+    money: 0,
+    clickPower: 1,
+    autoRate: 0,
+    xpMult: 1,
+    rebirths: 0,
+    inBoss: false,
+    bossHp: 0,
+    bossMaxHp: 0,
+    bossDefeated: false,
+    upgrades: {
+      click: { name:"Bigger Bites", desc:"+1 money & XP per tap", owned:0, baseCost:10, costMult:1.15 },
+      auto:  { name:"Fiber Diet", desc:"+1 money & XP per second", owned:0, baseCost:25, costMult:1.15 },
+      xp:    { name:"Iron Stomach", desc:"+15% XP gained", owned:0, baseCost:40, costMult:1.2 },
+    }
+  };
+
+  function isSequel(){ return state.rebirths > 0; }
+  function worlds(){ return isSequel() ? phase2Worlds : phase1Worlds; }
+  function rebirthMult(){ return Math.pow(2, state.rebirths); }
+  function worldIndex(){ return Math.min(Math.floor((state.level-1)/10), 9); }
+  function xpToNext(level){ return Math.floor(15 * Math.pow(level, 1.3) + 10); }
+  function fmt(n){
+    n = Math.floor(n);
+    if(n >= 1e9) return (n/1e9).toFixed(2)+"B";
+    if(n >= 1e6) return (n/1e6).toFixed(2)+"M";
+    if(n >= 1e3) return (n/1e3).toFixed(2)+"K";
+    return n.toString();
+  }
+  function upgradeCost(u){
+    return Math.floor(u.baseCost * Math.pow(u.costMult, u.owned));
+  }
+
+  // ---------- DOM Refs ----------
+  const el = {
+    gameTitle: document.getElementById('gameTitle'),
+    worldTag: document.getElementById('worldTag'),
+    rebirthTag: document.getElementById('rebirthTag'),
+    levelNum: document.getElementById('levelNum'),
+    xpText: document.getElementById('xpText'),
+    xpFill: document.getElementById('xpFill'),
+    worldName: document.getElementById('worldName'),
+    worldSub: document.getElementById('worldSub'),
+    poopBtn: document.getElementById('poopBtn'),
+    moneyNum: document.getElementById('moneyNum'),
+    clickPowerText: document.getElementById('clickPowerText'),
+    autoRateText: document.getElementById('autoRateText'),
+    statClick: document.getElementById('statClick'),
+    statAuto: document.getElementById('statAuto'),
+    statXpMult: document.getElementById('statXpMult'),
+    statRebirth: document.getElementById('statRebirth'),
+    upgradeList: document.getElementById('upgradeList'),
+    bossPanel: document.getElementById('bossPanel'),
+    bossTitle: document.getElementById('bossTitle'),
+    bossFill: document.getElementById('bossFill'),
+    bossHpText: document.getElementById('bossHpText'),
+    rebirthPanel: document.getElementById('rebirthPanel'),
+    rebirthTitle: document.getElementById('rebirthTitle'),
+    rebirthDesc: document.getElementById('rebirthDesc'),
+    rebirthBtn: document.getElementById('rebirthBtn'),
+    clickPanel: document.getElementById('clickPanel'),
+    decoLayer: document.getElementById('decoLayer'),
+  };
+
+  // ---------- Decoration Background ----------
+  function renderDeco(idx){
+    const wList = worlds();
+    const w = wList[idx];
+    el.decoLayer.innerHTML = "";
+    for(let i=0;i<14;i++){
+      const s = document.createElement('span');
+      s.className = 'deco-item';
+      s.textContent = w.deco[i % w.deco.length];
+      s.style.left = (Math.random()*100)+'vw';
+      s.style.animationDuration = (10+Math.random()*10)+'s';
+      s.style.animationDelay = (Math.random()*10)+'s';
+      el.decoLayer.appendChild(s);
+    }
+    document.body.style.background = `radial-gradient(circle at 50% 0%, ${w.grad[0]} 0%, ${w.grad[1]} 65%)`;
+    document.documentElement.style.setProperty('--accent', w.accent);
+    el.worldName.textContent = w.name;
+    el.worldSub.textContent = w.sub;
+    el.worldTag.textContent = `World ${idx+1}/10: ${w.name}`;
+    el.poopBtn.textContent = isSequel() ? "👾" : "💩";
+  }
+
+  // ---------- Upgrades Render ----------
+  function renderUpgrades(){
+    el.upgradeList.innerHTML = "";
+    Object.entries(state.upgrades).forEach(([key,u])=>{
+      const cost = upgradeCost(u);
+      const row = document.createElement('div');
+      row.className = 'upgrade';
+      row.innerHTML = `
+        <div class="upgrade-info">
+          <b>${u.name}</b>
+          <small>${u.desc} · Cost: 💰${fmt(cost)}</small>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <div class="upgrade-lvl">Lv.${u.owned}</div>
+          <button data-key="${key}">Buy</button>
+        </div>
+      `;
+      const btn = row.querySelector('button');
+      btn.disabled = state.money < cost;
+      btn.addEventListener('click', ()=>buyUpgrade(key));
+      el.upgradeList.appendChild(row);
+    });
+  }
+
+  function buyUpgrade(key){
+    const u = state.upgrades[key];
+    const cost = upgradeCost(u);
+    if(state.money < cost) return;
+    state.money -= cost;
+    u.owned++;
+    if(key === 'click') state.clickPower = 1 + state.upgrades.click.owned;
+    if(key === 'auto') state.autoRate = state.upgrades.auto.owned;
+    if(key === 'xp') state.xpMult = 1 + state.upgrades.xp.owned * 0.15;
+    renderAll();
+  }
+
+  // ---------- Core Gain Logic ----------
+  function gain(amount, source){
+    const rm = rebirthMult();
+    const money = amount * rm;
+    const xpGain = amount * state.xpMult * rm;
+
+    if(state.inBoss){
+      state.bossHp = Math.max(0, state.bossHp - money);
+      if(state.bossHp <= 0){
+        winBoss();
+      }
+      renderBoss();
+      return;
+    }
+
+    state.money += money;
+    state.xp += xpGain;
+
+    while(state.xp >= xpToNext(state.level) && state.level < 100){
+      state.xp -= xpToNext(state.level);
+      state.level++;
+      if(state.level >= 100){
+        state.level = 100;
+        state.xp = 0;
+        startBoss();
+        break;
+      }
+    }
+    renderAll();
+  }
+
+  function startBoss(){
+    state.inBoss = true;
+    const baseHp = isSequel() ? 1250 : 500;
+    state.bossMaxHp = baseHp * (state.rebirths + 1);
+    state.bossHp = state.bossMaxHp;
+    el.bossTitle.textContent = isSequel() ? "👾 THE COSMIC ABOMINATION" : "👹 KING CLOACA";
+    el.bossPanel.classList.add('active');
+    renderBoss();
+  }
+
+  function winBoss(){
+    state.inBoss = false;
+    state.bossDefeated = true;
+    el.bossPanel.classList.remove('active');
+    
+    if(!isSequel()){
+      el.rebirthTitle.textContent = "🌀 King Cloaca Defeated! Sequel Unlocked!";
+      el.rebirthDesc.innerHTML = "Rebirth to launch into <b>Phase II: Galactic Digestive Domination</b> — 10 new cosmic worlds & 2x multiplier!";
+    } else {
+      el.rebirthTitle.textContent = "🚀 Cosmic Abomination Obliterated!";
+      el.rebirthDesc.innerHTML = `You completed Galactic Loop #${state.rebirths}! Rebirth again for <b>${Math.pow(2, state.rebirths + 1)}x Power</b>!`;
+    }
+    el.rebirthPanel.classList.add('active');
+  }
+
+  function doRebirth(){
+    state.rebirths++;
+    state.level = 1;
+    state.xp = 0;
+    state.money = 0;
+    state.bossDefeated = false;
+    state.bossHp = 0;
+    state.upgrades.click.owned = 0;
+    state.upgrades.auto.owned = 0;
+    state.upgrades.xp.owned = 0;
+    state.clickPower = 1;
+    state.autoRate = 0;
+    state.xpMult = 1;
+    el.rebirthPanel.classList.remove('active');
+    
+    if(isSequel()){
+      el.gameTitle.textContent = "🚀 Poop Eating Simulator 2: Galactic Digest";
+    }
+
+    renderDeco(0);
+    renderAll();
+  }
+
+  // ---------- Popups ----------
+  function spawnPopup(text, x, y){
+    const p = document.createElement('div');
+    p.className = 'popup';
+    p.textContent = text;
+    p.style.left = x + 'px';
+    p.style.top = y + 'px';
+    el.clickPanel.appendChild(p);
+    setTimeout(()=>p.remove(), 900);
+  }
+
+  // ---------- Render ----------
+  function renderAll(){
+    const idx = worldIndex();
+    const currentW = worlds()[idx];
+    if(el.worldName.textContent !== currentW.name){
+      renderDeco(idx);
+    }
+    el.levelNum.textContent = state.level;
+    const need = state.level >= 100 ? 0 : xpToNext(state.level);
+    el.xpText.textContent = state.level >= 100 ? "MAX LEVEL" : `${fmt(state.xp)} / ${fmt(need)} XP`;
+    el.xpFill.style.width = state.level >= 100 ? '100%' : Math.min(100, (state.xp/need)*100) + '%';
+    el.moneyNum.textContent = fmt(state.money);
+    el.clickPowerText.textContent = fmt(state.clickPower * rebirthMult());
+    el.autoRateText.textContent = fmt(state.autoRate * rebirthMult());
+    el.statClick.textContent = fmt(state.clickPower);
+    el.statAuto.textContent = fmt(state.autoRate);
+    el.statXpMult.textContent = 'x' + state.xpMult.toFixed(2);
+    el.statRebirth.textContent = 'x' + rebirthMult();
+    el.rebirthTag.textContent = `Rebirths: ${state.rebirths} (x${rebirthMult()})`;
+    renderUpgrades();
+  }
+
+  function renderBoss(){
+    const pct = state.bossMaxHp ? (state.bossHp/state.bossMaxHp)*100 : 0;
+    el.bossFill.style.width = pct + '%';
+    el.bossHpText.textContent = `${fmt(state.bossHp)} / ${fmt(state.bossMaxHp)} HP`;
+  }
+
+  // ---------- Events ----------
+  el.poopBtn.addEventListener('click', (e)=>{
+    el.poopBtn.classList.add('squish');
+    setTimeout(()=>el.poopBtn.classList.remove('squish'), 90);
+    const rect = el.clickPanel.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    const amt = state.clickPower;
+    spawnPopup('+' + fmt(amt * rebirthMult()), x + (Math.random()*30-15), y - 20);
+    gain(amt, 'click');
+  });
+
+  el.rebirthBtn.addEventListener('click', doRebirth);
+
+  // ---------- Game Loop ----------
+  setInterval(()=>{
+    if(state.autoRate > 0){
+      gain(state.autoRate, 'auto');
+    }
+  }, 1000);
+
+  // ---------- Init ----------
+  renderDeco(0);
+  renderAll();
+})();
+</script>
+</body>
+</html>
